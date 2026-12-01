@@ -7,7 +7,7 @@ use Carp qw(croak);
 use PDL::LiteF;
 use XSLoader;
 
-our $VERSION = '0.011';
+our $VERSION = '0.012';
 XSLoader::load('PDL::ML::Engine::LiteRT', $VERSION);
 
 sub new {
