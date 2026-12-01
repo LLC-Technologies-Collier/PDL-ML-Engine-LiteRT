@@ -48,13 +48,25 @@ size_t pdl_litert_output_nelem(pdl_litert_ctx* ctx, int idx) {
 
 int pdl_litert_run_f32(pdl_litert_ctx* ctx, const float* in_data, size_t in_nelem, float* out_data, size_t out_nelem, char* errbuf, size_t errlen) {
   if (!ctx || !ctx->interpreter) { set_err(errbuf, errlen, "Null interpreter"); return -1; }
+  if (!in_data || !out_data) { set_err(errbuf, errlen, "Null data buffer"); return -1; }
+  if (in_nelem > SIZE_MAX / sizeof(float) || out_nelem > SIZE_MAX / sizeof(float)) {
+    set_err(errbuf, errlen, "Tensor element count overflow");
+    return -1;
+  }
+  const size_t in_bytes_needed  = in_nelem * sizeof(float);
+  const size_t out_bytes_needed = out_nelem * sizeof(float);
+  TfLiteTensor* in_tensor  = ctx->interpreter->input_tensor(0);
+  TfLiteTensor* out_tensor = ctx->interpreter->output_tensor(0);
+  if (!in_tensor || !out_tensor) { set_err(errbuf, errlen, "Missing input or output tensor 0"); return -1; }
+  if (in_bytes_needed != in_tensor->bytes) { set_err(errbuf, errlen, "Input byte size mismatch with tensor 0"); return -1; }
+  if (out_bytes_needed != out_tensor->bytes) { set_err(errbuf, errlen, "Output byte size mismatch with tensor 0"); return -1; }
   float* dst = ctx->interpreter->typed_input_tensor<float>(0);
   if (!dst) { set_err(errbuf, errlen, "Input tensor 0 is not float32"); return -1; }
-  std::memcpy(dst, in_data, in_nelem * sizeof(float));
+  std::memcpy(dst, in_data, in_bytes_needed);
   if (ctx->interpreter->Invoke() != kTfLiteOk) { set_err(errbuf, errlen, "Invoke failed"); return -1; }
   float* src = ctx->interpreter->typed_output_tensor<float>(0);
   if (!src) { set_err(errbuf, errlen, "Output tensor 0 is not float32"); return -1; }
-  std::memcpy(out_data, src, out_nelem * sizeof(float));
+  std::memcpy(out_data, src, out_bytes_needed);
   return 0;
 }
 }
