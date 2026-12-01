@@ -1,8 +1,11 @@
 Changes
-lib/PDL/ML/Engine/LiteRT.pm
 LICENSE
+LiteRT.xs
 Makefile.PL
 MANIFEST
 MANIFEST.SKIP
 README.md
+lib/PDL/ML/Engine/LiteRT.pm
+litert_bridge.cc
+litert_bridge.h
 t/00-load.t
