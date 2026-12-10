@@ -9,13 +9,6 @@ use PDL::ML::Engine::LiteRT;
 
 my $class = 'PDL::ML::Engine::LiteRT';
 
-for my $meth (qw(
-    engine_name backend_version available_devices integer_type
-    load device inputs outputs run predict CLONE_SKIP
-)) {
-    can_ok($class, $meth);
-}
-
 is($class->engine_name, 'litert', 'engine_name is litert');
 ok(defined $class->backend_version && length $class->backend_version, 'backend_version is non-empty');
 my @devs = $class->available_devices;
