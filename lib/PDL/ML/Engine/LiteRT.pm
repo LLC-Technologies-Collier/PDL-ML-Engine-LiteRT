@@ -149,7 +149,7 @@ sub run {
     return \%res;
   }
 
-  # Legacy positional single-tensor f32 run($pdl)
+  # Legacy positional single-ndarray f32 run($pdl)
   my $in_f  = float($input)->sever;
   my $out_n = _xs_output_nelem($self->{_ptr}, 0);
   my $raw   = _xs_run_f32($self->{_ptr}, ${ $in_f->get_dataref }, $in_f->nelem, $out_n);
