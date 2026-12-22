@@ -35,6 +35,18 @@ for my $d (@inc_search) {
 my $extra_defs = join(' ', @defines);
 $cxxflags .= " $extra_defs" if length $extra_defs;
 
+my %win32_extra;
+if ($^O eq 'MSWin32') {
+  my $root = $ENV{LITERT_ROOT} || 'C:/opt/litert';
+  $root =~ s{\\}{/}g;
+  my @static_a = grep { !/\.dll\.a\z/ } glob("$root/lib/*.a");
+  if (@static_a) {
+    $win32_extra{dynamic_lib} = {
+      OTHERLDFLAGS => '-Wl,--start-group ' . join(' ', @static_a) . ' -Wl,--end-group -Wl,--allow-multiple-definition',
+    };
+  }
+}
+
 WriteMakefile(
   NAME          => 'PDL::ML::Engine::LiteRT',
   DISTNAME      => 'PDL-ML-Engine-LiteRT',
@@ -47,6 +59,7 @@ WriteMakefile(
   PREREQ_PM     => { 'PDL' => '2.093' },
   INC           => '-I. ' . PDL::Core::Dev::PDL_INCLUDE() . ' ' . $cflags,
   LIBS          => [ $libs . ' ' . ($guess->linker_flags || '-lstdc++') ],
+  %win32_extra,
   XS            => { 'LiteRT.xs' => 'LiteRT.c' },
   OBJECT        => 'LiteRT$(OBJ_EXT) litert_bridge$(OBJ_EXT)',
   clean         => { FILES => '*.o LiteRT.c LiteRT.bs' },
