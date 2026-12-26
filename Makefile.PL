@@ -74,7 +74,8 @@ WriteMakefile(
 
 package MY;
 sub postamble {
-  return <<"MAKE";
+  my $pdldoc = PDL::Core::Dev->can('pdldoc_add') ? PDL::Core::Dev::pdldoc_add() : '';
+  return $pdldoc . <<"MAKE";
 litert_bridge\$(OBJ_EXT): litert_bridge.cc litert_bridge.h
 \t$cxx $cxxflags -O2 -fPIC $cflags -I. -c litert_bridge.cc -o litert_bridge\$(OBJ_EXT)
 MAKE

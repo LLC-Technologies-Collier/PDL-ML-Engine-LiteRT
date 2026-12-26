@@ -196,6 +196,217 @@ PDL::ML::Engine::LiteRT - LiteRT (TensorFlow Lite) and Coral Edge TPU inference 
     my $eng = PDL::ML::Engine::LiteRT->new(model => 'model.tflite', threads => 4);
     my $out = $eng->run(float([1, 2, 3, 4]));
 
+=head1 DESCRIPTION
+
+Runs C<.tflite> models on ndarrays, on the CPU, on a GPU, or on a Coral Edge
+TPU. GPU and Edge TPU support depend on how LiteRT and this module were built.
+
+PDL dimensions are in the reverse of the order that LiteRT uses, so a model
+input of shape (1, 224, 224, 3) is an ndarray of dimensions (3, 224, 224, 1).
+
+=head1 METHODS
+
+=head2 load
+
+=for ref
+
+Load a model and choose the device by name.
+
+=for usage
+
+    my $eng = PDL::ML::Engine::LiteRT->load($path, device => 'auto', threads => 4);
+
+C<device> is one of:
+
+=over 4
+
+=item C<auto>
+
+The default. Uses the GPU if there is one that can run the model, and otherwise
+the CPU.
+
+=item C<cpu>
+
+=item C<gpu>, C<vulkan>, or C<opencl>
+
+These all mean the same.
+
+=item C<edgetpu>
+
+=back
+
+A number may follow the GPU and Edge TPU names, as in C<gpu:1>. It only changes
+what L</device> returns: LiteRT chooses the hardware itself.
+
+C<threads> is the number of CPU threads. With 0, the default, LiteRT chooses.
+
+Dies if the model cannot be loaded, or the device is unknown or not available.
+
+=head2 new
+
+=for ref
+
+Load a model and choose the device with flags.
+
+=for usage
+
+    my $eng = PDL::ML::Engine::LiteRT->new(model => $path);
+    my $eng = PDL::ML::Engine::LiteRT->new(model => $path, gpu => 1, threads => 4);
+
+C<model> is required. The model runs on the CPU unless C<gpu> or C<edgetpu> is
+true. C<delegate_mode> overrides both flags: 0 is the CPU, 1 the Edge TPU, and 2
+the GPU. C<threads> is as for L</load>. Dies if the model cannot be loaded or the
+device is not available.
+
+=head2 run
+
+=for ref
+
+Run the model.
+
+=for usage
+
+    my $outputs = $eng->run({ $name => $input, ... });
+    my $output  = $eng->run($input);
+
+The first form takes a hashref with an ndarray for every input, and returns a
+hashref of output ndarrays by name. Inputs are converted to the type that the
+model needs. Dies if an input is missing, unknown, or not an ndarray, or if its
+size in bytes is wrong. The order of the dimensions is not checked.
+
+The second form is for a model whose first input and first output are 32-bit
+floats. It converts the input to C<float> and returns only the first output, as a
+C<float> ndarray with one dimension.
+
+=head2 predict
+
+=for ref
+
+Run a model that has a single input.
+
+=for usage
+
+    my $output  = $eng->predict($input);
+    my @outputs = $eng->predict($input);
+    $eng->predict($input, $buffer);
+
+Returns the first output in scalar context, and all outputs in the order of
+L</outputs> in list context. They keep their types and dimensions. If C<$buffer>
+is given, the first output is assigned to it, and it is returned in place of that
+output. Dies if the model does not have exactly one input.
+
+=head2 inputs
+
+=for ref
+
+Describe the inputs of the model.
+
+=for usage
+
+    for my $input (@{ $eng->inputs }) {
+        print "$input->{name}: $input->{type} (@{ $input->{dims} })\n";
+    }
+
+Returns an arrayref of hashrefs with C<name>, C<dims> (an arrayref in PDL order),
+C<type> (a PDL type, or undef if PDL has no such type or it is not supported),
+C<bytes>, and C<index>. An input without a name is called C<tensor_> and its
+index.
+
+=head2 outputs
+
+=for ref
+
+Describe the outputs of the model.
+
+=for usage
+
+    my $outputs = $eng->outputs;
+
+Returns the same structure as L</inputs>.
+
+=head2 input_names
+
+=for ref
+
+Return the names of the inputs.
+
+=for usage
+
+    my @names = @{ $eng->input_names };
+
+Returns an arrayref.
+
+=head2 output_names
+
+=for ref
+
+Return the names of the outputs.
+
+=for usage
+
+    my @names = @{ $eng->output_names };
+
+Returns an arrayref.
+
+=head2 device
+
+=for ref
+
+Return the name of the device that the model was loaded on.
+
+=for usage
+
+    my $device = $eng->device;
+
+C<cpu>, C<gpu:0>, or C<edgetpu:0>, or with the number that was given to
+L</load>.
+
+=head2 available_devices
+
+=for ref
+
+List the kinds of device that can be used.
+
+=for usage
+
+    my @devices = PDL::ML::Engine::LiteRT->available_devices;
+
+Always includes C<cpu>. Includes C<gpu> if a GPU delegate can be created, and
+C<edgetpu> if this module was built with Edge TPU support, even if no Edge TPU is
+connected.
+
+=head2 engine_name
+
+=for ref
+
+Return the name of this engine, C<litert>.
+
+=for usage
+
+    my $name = PDL::ML::Engine::LiteRT->engine_name;
+
+=head2 backend_version
+
+=for ref
+
+Return the version of this module.
+
+=for usage
+
+    my $version = PDL::ML::Engine::LiteRT->backend_version;
+
+This is not the version of the LiteRT library.
+
+=head2 integer_type
+
+=for ref
+
+Return the PDL type that this engine prefers for integers, C<long>.
+
+=for usage
+
+    my $type = PDL::ML::Engine::LiteRT->integer_type;
+
 =head1 COPYRIGHT AND LICENSE
 
 Copyright (c) 2026 by Google LLC. Same terms as Perl itself.
